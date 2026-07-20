@@ -1,0 +1,306 @@
+{% extends 'base.html' %}
+
+{% block title %}TRIAGEIQ | Authentication Portal{% endblock %}
+
+{% block styles %}
+<style>
+    /* Override base sidebar layout for standalone authentication screen */
+    #sidebar-wrapper {
+        display: none !important;
+    }
+    #page-content-wrapper {
+        margin-left: 0 !important;
+        padding-top: 0 !important;
+    }
+    .navbar-custom {
+        display: none !important;
+    }
+    main {
+        padding: 0 !important;
+        max-width: 100% !important;
+    }
+    footer {
+        display: none !important;
+    }
+
+    .auth-container {
+        min-height: 100vh;
+        background: linear-gradient(135deg, #eff6ff 0%, #ffffff 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 1rem;
+    }
+
+    .auth-card {
+        border: none;
+        border-radius: 20px;
+        box-shadow: 0 10px 35px rgba(15, 82, 186, 0.08);
+        background: #ffffff;
+        width: 100%;
+        max-width: 480px;
+        overflow: hidden;
+    }
+
+    .auth-header {
+        background-color: #0f52ba;
+        padding: 2.5rem 2rem;
+        text-align: center;
+        color: #ffffff;
+        position: relative;
+    }
+
+    .hospital-logo-wrapper {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        background-color: rgba(255, 255, 255, 0.15);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem auto;
+        border: 2px solid rgba(255, 255, 255, 0.4);
+    }
+
+    .hospital-logo-wrapper i {
+        font-size: 2.2rem;
+        color: #ffffff;
+    }
+
+    .auth-body {
+        padding: 2.5rem 2.5rem 2rem 2.5rem;
+    }
+
+    .form-control-custom {
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        padding: 0.75rem 1rem;
+        font-size: 0.95rem;
+        transition: all 0.2s ease;
+    }
+
+    .form-control-custom:focus {
+        border-color: #0f52ba;
+        box-shadow: 0 0 0 3px rgba(15, 82, 186, 0.15);
+    }
+
+    .password-wrapper {
+        position: relative;
+    }
+
+    .password-toggle-btn {
+        position: absolute;
+        right: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        border: none;
+        background: none;
+        color: #64748b;
+        cursor: pointer;
+        z-index: 10;
+    }
+
+    .btn-auth-submit {
+        background-color: #0f52ba;
+        border: none;
+        padding: 0.8rem;
+        border-radius: 10px;
+        font-weight: 600;
+        color: #ffffff;
+        transition: all 0.2s ease;
+        width: 100%;
+        margin-top: 1rem;
+    }
+
+    .btn-auth-submit:hover {
+        background-color: #083c91;
+    }
+
+    .toggle-form-link {
+        color: #0f52ba;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .toggle-form-link:hover {
+        text-decoration: underline;
+    }
+
+    .btn-back-home {
+        color: #64748b;
+        text-decoration: none;
+        font-size: 0.9rem;
+        transition: color 0.2s ease;
+    }
+
+    .btn-back-home:hover {
+        color: #0f52ba;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-card">
+        
+        <!-- Auth Header Logo & Banner -->
+        <div class="auth-header">
+            <div class="hospital-logo-wrapper">
+                <i class="fa-solid fa-house-medical-flag"></i>
+            </div>
+            <h4 class="fw-bold mb-1">TRIAGEIQ</h4>
+            <p class="small mb-0 opacity-75" id="authSubtitle">Sign in to check symptoms and connect with medical staff</p>
+        </div>
+
+        <div class="auth-body">
+            <!-- Flash Notification Render (If standard base alert did not render) -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show mb-4" role="alert">
+                            <small>{{ message }}</small>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- LOGIN VIEW FORM -->
+            <form action="{{ url_for('login') }}" method="POST" id="loginForm">
+                <input type="hidden" name="action" value="login">
+                
+                <div class="mb-3">
+                    <label for="loginUsername" class="form-label fw-semibold small text-muted">Username</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light text-muted border-end-0"><i class="fa-solid fa-user"></i></span>
+                        <input type="text" class="form-control form-control-custom border-start-0" id="loginUsername" name="username" placeholder="Enter username" required>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <label for="loginPassword" class="form-label fw-semibold small text-muted mb-0">Password</label>
+                        <a href="#" class="small text-decoration-none" onclick="alert('Password recovery is managed by the hospital administrator.')">Forgot Password?</a>
+                    </div>
+                    <div class="password-wrapper input-group">
+                        <span class="input-group-text bg-light text-muted border-end-0"><i class="fa-solid fa-lock"></i></span>
+                        <input type="password" class="form-control form-control-custom border-start-0 pe-5" id="loginPassword" name="password" placeholder="Enter password" required>
+                        <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('loginPassword', 'eyeIconLogin')">
+                            <i class="fa-solid fa-eye" id="eyeIconLogin"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mb-4 d-flex justify-content-between align-items-center">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="rememberMe">
+                        <label class="form-check-label small text-muted" for="rememberMe">
+                            Remember me
+                        </label>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-auth-submit">Sign In</button>
+                
+                <p class="text-center small text-muted mt-4 mb-0">
+                    New to TRIAGEIQ? <a href="#" class="toggle-form-link" onclick="switchForm('register')">Register here</a>
+                </p>
+            </form>
+
+            <!-- REGISTRATION VIEW FORM -->
+            <form action="{{ url_for('login') }}" method="POST" id="registerForm" style="display: none;">
+                <input type="hidden" name="action" value="register">
+
+                <div class="mb-3">
+                    <label for="regUsername" class="form-label fw-semibold small text-muted">Create Username</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light text-muted border-end-0"><i class="fa-solid fa-user"></i></span>
+                        <input type="text" class="form-control form-control-custom border-start-0" id="regUsername" name="username" placeholder="Choose a username" required>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="regEmail" class="form-label fw-semibold small text-muted">Email Address</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light text-muted border-end-0"><i class="fa-solid fa-envelope"></i></span>
+                        <input type="email" class="form-control form-control-custom border-start-0" id="regEmail" name="email" placeholder="name@hospital.com" required>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="regPassword" class="form-label fw-semibold small text-muted">Password</label>
+                    <div class="password-wrapper input-group">
+                        <span class="input-group-text bg-light text-muted border-end-0"><i class="fa-solid fa-lock"></i></span>
+                        <input type="password" class="form-control form-control-custom border-start-0 pe-5" id="regPassword" name="password" placeholder="Min. 8 characters" required>
+                        <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('regPassword', 'eyeIconReg')">
+                            <i class="fa-solid fa-eye" id="eyeIconReg"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="regRole" class="form-label fw-semibold small text-muted">System Account Role</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light text-muted border-end-0"><i class="fa-solid fa-users-gear"></i></span>
+                        <select class="form-select form-control-custom border-start-0" id="regRole" name="role" required>
+                            <option value="patient" selected>Patient Account</option>
+                            <option value="doctor">Medical Staff (Doctor)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-auth-submit">Register Account</button>
+                
+                <p class="text-center small text-muted mt-4 mb-0">
+                    Already registered? <a href="#" class="toggle-form-link" onclick="switchForm('login')">Sign in here</a>
+                </p>
+            </form>
+
+            <!-- Navigation back to Landing Index -->
+            <div class="text-center mt-4">
+                <a href="{{ url_for('index') }}" class="btn-back-home">
+                    <i class="fa-solid fa-arrow-left me-1"></i> Back to Home
+                </a>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Toggles visibility of password field values
+    function togglePasswordVisibility(inputId, iconId) {
+        const passwordInput = document.getElementById(inputId);
+        const toggleIcon = document.getElementById(iconId);
+        
+        if (passwordInput.type === "password") {
+            passwordInput.type = "text";
+            toggleIcon.classList.remove("fa-eye");
+            toggleIcon.classList.add("fa-eye-slash");
+        } else {
+            passwordInput.type = "password";
+            toggleIcon.classList.remove("fa-eye-slash");
+            toggleIcon.classList.add("fa-eye");
+        }
+    }
+
+    // Toggle views client-side between login and registration panels
+    function switchForm(target) {
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+        const subtitle = document.getElementById('authSubtitle');
+        
+        if (target === 'register') {
+            loginForm.style.display = 'none';
+            registerForm.style.display = 'block';
+            subtitle.innerText = 'Register a new clinical account to begin triage evaluation';
+        } else {
+            loginForm.style.display = 'block';
+            registerForm.style.display = 'none';
+            subtitle.innerText = 'Sign in to check symptoms and connect with medical staff';
+        }
+    }
+</script>
+{% endblock %}

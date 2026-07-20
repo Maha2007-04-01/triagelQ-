@@ -1,0 +1,396 @@
+{% extends 'base.html' %}
+
+{% block title %}TRIAGEIQ | Doctor Panel Dashboard{% endblock %}
+
+{% block styles %}
+<style>
+    .doctor-metric-card {
+        border: none;
+        border-radius: 16px;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.02);
+        background: #ffffff;
+        padding: 1.5rem;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .doctor-metric-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 30px rgba(15, 82, 186, 0.06);
+    }
+
+    .icon-container {
+        width: 46px;
+        height: 46px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+    }
+
+    /* Badges mapping */
+    .badge-triage-resuscitation { background-color: #dc3545; color: #ffffff; }
+    .badge-triage-emergent { background-color: #fd7e14; color: #ffffff; }
+    .badge-triage-urgent { background-color: #ffc107; color: #1e293b; }
+    .badge-triage-semi-urgent { background-color: #0dcaf0; color: #ffffff; }
+    .badge-triage-non-urgent { background-color: #198754; color: #ffffff; }
+
+    /* CSS Graph */
+    .doctor-graph-frame {
+        height: 200px;
+        background: #f8fafc;
+        border-radius: 12px;
+        border: 1px dashed #cbd5e1;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding-bottom: 1.5rem;
+    }
+
+    .doctor-bar {
+        width: 32px;
+        border-radius: 4px 4px 0 0;
+        margin: 0 8px;
+        transition: height 0.5s ease-out;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Dynamic Statistics compilation -->
+{% set emergency_count = namespace(value=0) %}
+{% set high_count = namespace(value=0) %}
+{% set medium_count = namespace(value=0) %}
+{% set low_count = namespace(value=0) %}
+
+{% for a in recent_assessments %}
+    {% set r = a['risk_level']|lower if a['risk_level'] else '' %}
+    {% set t = a['triage_level']|lower %}
+    
+    {% if r == 'critical' or t in ['resuscitation', 'emergent'] %}
+        {% set emergency_count.value = emergency_count.value + 1 %}
+    {% elif r == 'high' or t == 'urgent' %}
+        {% set high_count.value = high_count.value + 1 %}
+    {% elif r == 'medium' or t == 'semi-urgent' %}
+        {% set medium_count.value = medium_count.value + 1 %}
+    {% else %}
+        {% set low_count.value = low_count.value + 1 %}
+    {% endif %}
+{% endfor %}
+
+<!-- Header row -->
+<div class="row align-items-center mb-4">
+    <div class="col-md-8">
+        <h2 class="fw-bold mb-1"><i class="fa-solid fa-user-doctor text-primary me-2"></i> Clinical Staff Board</h2>
+        <p class="text-muted mb-0">System triage queue, clinical observations, and risk diagnostics monitors</p>
+    </div>
+</div>
+
+<!-- Metrics Panels -->
+<div class="row g-4 mb-4">
+    <!-- Panel 1: Registered Patient base -->
+    <div class="col-sm-6 col-lg-3">
+        <div class="card doctor-metric-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h6 class="text-muted small fw-semibold text-uppercase mb-1">Total Patients</h6>
+                    <h3 class="fw-bold mb-0">{{ patients|length }}</h3>
+                </div>
+                <div class="icon-container bg-primary-subtle text-primary" style="background-color: #eff6ff;">
+                    <i class="fa-solid fa-hospital-user"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel 2: Emergency cases count -->
+    <div class="col-sm-6 col-lg-3">
+        <div class="card doctor-metric-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h6 class="text-muted small fw-semibold text-uppercase mb-1">Emergency Cases</h6>
+                    <h3 class="fw-bold mb-0 text-danger">{{ emergency_count.value }}</h3>
+                </div>
+                <div class="icon-container bg-danger-subtle text-danger" style="background-color: #fdf2f2;">
+                    <i class="fa-solid fa-truck-medical"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel 3: High risk cases -->
+    <div class="col-sm-6 col-lg-3">
+        <div class="card doctor-metric-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h6 class="text-muted small fw-semibold text-uppercase mb-1">High Risk Cases</h6>
+                    <h3 class="fw-bold mb-0 text-warning">{{ high_count.value }}</h3>
+                </div>
+                <div class="icon-container bg-warning-subtle text-warning" style="background-color: #fffbeb;">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel 4: Assessments run -->
+    <div class="col-sm-6 col-lg-3">
+        <div class="card doctor-metric-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h6 class="text-muted small fw-semibold text-uppercase mb-1">Total Triage Runs</h6>
+                    <h3 class="fw-bold mb-0">{{ recent_assessments|length }}</h3>
+                </div>
+                <div class="icon-container bg-info-subtle text-info" style="background-color: #ecfeff;">
+                    <i class="fa-solid fa-clipboard-check"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Patient queue tables -->
+    <div class="col-lg-8">
+        <div class="card border-0 rounded-4 shadow-sm p-4 bg-white height-100">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+                <h5 class="fw-bold mb-0 d-flex align-items-center">
+                    <i class="fa-solid fa-users text-primary me-2"></i> Patient Triage Queue
+                </h5>
+                <div class="d-flex gap-2 mt-3 mt-sm-0">
+                    <!-- Client-side filter actions -->
+                    <button class="btn btn-sm btn-outline-secondary active" onclick="filterQueue('all')" id="btnFilter_all">All</button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="filterQueue('critical')" id="btnFilter_critical">Critical</button>
+                    <button class="btn btn-sm btn-outline-warning" onclick="filterQueue('high')" id="btnFilter_high">High</button>
+                    <button class="btn btn-sm btn-outline-info" onclick="filterQueue('medium')" id="btnFilter_medium">Medium</button>
+                    <button class="btn btn-sm btn-outline-success" onclick="filterQueue('low')" id="btnFilter_low">Low</button>
+                </div>
+            </div>
+
+            {% if recent_assessments %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle" id="queueTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="border-0">Triage ID</th>
+                                <th class="border-0">Patient Name</th>
+                                <th class="border-0">Triage Level</th>
+                                <th class="border-0">Risk Status</th>
+                                <th class="border-0">Score</th>
+                                <th class="border-0 text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for a in recent_assessments %}
+                                {% set r = a['risk_level']|lower if a['risk_level'] else 'low' %}
+                                {% set t = a['triage_level']|lower %}
+                                <tr class="queue-row" data-risk="{% if r == 'critical' or t in ['resuscitation', 'emergent'] %}critical{% elif r == 'high' or t == 'urgent' %}high{% elif r == 'medium' or t == 'semi-urgent' %}medium{% else %}low{% endif %}">
+                                    <td class="fw-semibold">#TRG-{{ a['id'] }}</td>
+                                    <td>{{ a['first_name'] }} {{ a['last_name'] }}</td>
+                                    <td>
+                                        <span class="badge badge-triage-{{ t }}">
+                                            {{ a['triage_level']|title }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge {% if r == 'critical' %}bg-danger{% elif r == 'high' %}bg-danger-subtle text-danger{% elif r == 'medium' %}bg-warning-subtle text-warning-emphasis{% else %}bg-success-subtle text-success{% endif %}">
+                                            {{ a['risk_level']|upper if a['risk_level'] else 'LOW' }}
+                                        </span>
+                                    </td>
+                                    <td><strong>{{ a['score_value'] if a['score_value'] else 0 }}%</strong></td>
+                                    <td class="text-end">
+                                        <a href="{{ url_for('result', id=a['id']) }}" class="btn btn-sm btn-outline-primary px-3 rounded-pill">
+                                            <i class="fa-solid fa-stethoscope me-1"></i> Review
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="fa-solid fa-clipboard-list fa-3x mb-3 text-muted-light"></i>
+                    <h6>Queue is currently empty</h6>
+                    <p class="small text-muted mb-0">Assessments posted by patients will appear in this ledger panel</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right Side Panel widgets (Filters & Patient Lookup profiles) -->
+    <div class="col-lg-4">
+        <!-- Vitals search / patient filter widget -->
+        <div class="card border-0 rounded-4 shadow-sm p-4 bg-white mb-4">
+            <h5 class="fw-bold mb-3 d-flex align-items-center">
+                <i class="fa-solid fa-magnifying-glass text-primary me-2"></i> Patient Lookup
+            </h5>
+            <form action="{{ url_for('doctor') }}" method="GET" class="mb-3">
+                <div class="input-group">
+                    <input type="text" class="form-control" name="search" placeholder="Name, phone, or email..." value="{{ search_query }}">
+                    <button class="btn btn-primary" type="submit" style="background-color: var(--primary-blue); border: none;"><i class="fa-solid fa-search"></i></button>
+                </div>
+            </form>
+            {% if search_query %}
+                <a href="{{ url_for('doctor') }}" class="btn btn-sm btn-link text-decoration-none px-0"><i class="fa-solid fa-times me-1"></i> Clear Search Filter</a>
+            {% endif %}
+            
+            <div class="mt-4" style="max-height: 250px; overflow-y: auto;">
+                <h6 class="fw-semibold text-muted small mb-2 uppercase">Matched Patients:</h6>
+                {% if patients %}
+                    <ul class="list-group list-group-flush">
+                        {% for p in patients %}
+                            <li class="list-group-item bg-transparent px-0 py-2 border-bottom d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong class="text-dark small d-block">{{ p['first_name'] }} {{ p['last_name'] }}</strong>
+                                    <span class="text-muted" style="font-size: 0.75rem;">DOB: {{ p['date_of_birth'] }}</span>
+                                </div>
+                                <button class="btn btn-sm btn-light border" 
+                                        data-bs-toggle="modal" data-bs-target="#patientModal"
+                                        data-first-name="{{ p['first_name'] }}"
+                                        data-last-name="{{ p['last_name'] }}"
+                                        data-dob="{{ p['date_of_birth'] }}"
+                                        data-gender="{{ p['gender'] }}"
+                                        data-phone="{{ p['phone'] if p['phone'] else 'Not provided' }}"
+                                        data-address="{{ p['address'] if p['address'] else 'Not provided' }}"
+                                        data-email="{{ p['email'] }}">
+                                    <i class="fa-solid fa-id-badge"></i>
+                                </button>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="small text-muted mb-0">No patients matched this parameter.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Triage urgency graph placeholder -->
+        <div class="card border-0 rounded-4 shadow-sm p-4 bg-white">
+            <h5 class="fw-bold mb-3 d-flex align-items-center">
+                <i class="fa-solid fa-chart-column text-primary me-2"></i> Queue Risk Distribution
+            </h5>
+            <div class="doctor-graph-frame">
+                {% if recent_assessments %}
+                    <div class="d-flex align-items-end justify-content-center h-100" style="width: 100%;">
+                        <div class="text-center d-flex flex-column align-items-center">
+                            <!-- Calculate height ratios dynamically -->
+                            <div class="doctor-bar" style="height: {{ min(140, emergency_count.value * 25 + 10) }}px; background-color: #dc3545;"></div>
+                            <span class="small text-muted mt-2" style="font-size: 0.75rem;">Crit</span>
+                        </div>
+                        <div class="text-center d-flex flex-column align-items-center">
+                            <div class="doctor-bar" style="height: {{ min(140, high_count.value * 25 + 10) }}px; background-color: #fd7e14;"></div>
+                            <span class="small text-muted mt-2" style="font-size: 0.75rem;">High</span>
+                        </div>
+                        <div class="text-center d-flex flex-column align-items-center">
+                            <div class="doctor-bar" style="height: {{ min(140, medium_count.value * 25 + 10) }}px; background-color: #eab308;"></div>
+                            <span class="small text-muted mt-2" style="font-size: 0.75rem;">Med</span>
+                        </div>
+                        <div class="text-center d-flex flex-column align-items-center">
+                            <div class="doctor-bar" style="height: {{ min(140, low_count.value * 25 + 10) }}px; background-color: #198754;"></div>
+                            <span class="small text-muted mt-2" style="font-size: 0.75rem;">Low</span>
+                        </div>
+                    </div>
+                {% else %}
+                    <p class="small text-muted mb-0">No stats to display</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- PATIENT METADATA DETAIL VIEW MODAL -->
+<div class="modal fade" id="patientModal" tabindex="-1" aria-labelledby="patientModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow-lg">
+            <div class="modal-header border-0 bg-primary text-white p-4">
+                <h5 class="modal-title fw-bold" id="patientModalLabel"><i class="fa-solid fa-id-card me-2"></i> Patient Clinical Details</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item px-0 py-3 d-flex justify-content-between">
+                        <span class="text-muted fw-semibold">Patient Name</span>
+                        <span class="text-dark fw-bold" id="modalPatientName">-</span>
+                    </li>
+                    <li class="list-group-item px-0 py-3 d-flex justify-content-between">
+                        <span class="text-muted fw-semibold">Date of Birth</span>
+                        <span class="text-dark fw-bold" id="modalPatientDob">-</span>
+                    </li>
+                    <li class="list-group-item px-0 py-3 d-flex justify-content-between">
+                        <span class="text-muted fw-semibold">Biological Gender</span>
+                        <span class="text-dark fw-bold" id="modalPatientGender">-</span>
+                    </li>
+                    <li class="list-group-item px-0 py-3 d-flex justify-content-between">
+                        <span class="text-muted fw-semibold">Phone Number</span>
+                        <span class="text-dark fw-bold" id="modalPatientPhone">-</span>
+                    </li>
+                    <li class="list-group-item px-0 py-3 d-flex justify-content-between">
+                        <span class="text-muted fw-semibold">User Login Email</span>
+                        <span class="text-dark fw-bold" id="modalPatientEmail">-</span>
+                    </li>
+                    <li class="list-group-item px-0 py-3 d-flex justify-content-between flex-column border-0">
+                        <span class="text-muted fw-semibold mb-2">Billing / Contact Address</span>
+                        <span class="text-dark bg-light p-3 rounded-3" id="modalPatientAddress">-</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Client-side quick filter logic for triage queue table rows
+    function filterQueue(risk) {
+        const rows = document.querySelectorAll('.queue-row');
+        
+        // Remove active class from all filter buttons
+        document.querySelectorAll('[id^="btnFilter_"]').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        
+        // Highlight chosen filter trigger button
+        document.getElementById(`btnFilter_${risk}`).classList.add('active');
+
+        rows.forEach(row => {
+            if (risk === 'all') {
+                row.style.display = '';
+            } else {
+                const rowRisk = row.getAttribute('data-risk');
+                if (rowRisk === risk) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            }
+        });
+    }
+
+    // Modal data populations on toggle
+    const patientModal = document.getElementById('patientModal');
+    if (patientModal) {
+        patientModal.addEventListener('show.bs.modal', function (event) {
+            const triggerButton = event.relatedTarget;
+            
+            // Extract demographics custom attributes
+            const firstName = triggerButton.getAttribute('data-first-name');
+            const lastName = triggerButton.getAttribute('data-last-name');
+            const dob = triggerButton.getAttribute('data-dob');
+            const gender = triggerButton.getAttribute('data-gender');
+            const phone = triggerButton.getAttribute('data-phone');
+            const address = triggerButton.getAttribute('data-address');
+            const email = triggerButton.getAttribute('data-email');
+            
+            // Render inside modal nodes
+            document.getElementById('modalPatientName').innerText = `${firstName} ${lastName}`;
+            document.getElementById('modalPatientDob').innerText = dob;
+            document.getElementById('modalPatientGender').innerText = gender.charAt(0).toUpperCase() + gender.slice(1);
+            document.getElementById('modalPatientPhone').innerText = phone;
+            document.getElementById('modalPatientEmail').innerText = email;
+            document.getElementById('modalPatientAddress').innerText = address;
+        });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,309 @@
+{% extends 'base.html' %}
+
+{% block title %}TRIAGEIQ | Clinical Dashboard{% endblock %}
+
+{% block styles %}
+<style>
+    /* Metric Summary Cards */
+    .dashboard-card {
+        border: none;
+        border-radius: 16px;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.02);
+        background: #ffffff;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .dashboard-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 30px rgba(15, 82, 186, 0.06);
+    }
+
+    .card-icon-container {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.4rem;
+    }
+
+    /* Professional clinical health badges */
+    .badge-triage-resuscitation { background-color: #dc3545; color: #ffffff; }
+    .badge-triage-emergent { background-color: #fd7e14; color: #ffffff; }
+    .badge-triage-urgent { background-color: #ffc107; color: #1e293b; }
+    .badge-triage-semi-urgent { background-color: #0dcaf0; color: #ffffff; }
+    .badge-triage-non-urgent { background-color: #198754; color: #ffffff; }
+
+    /* CSS Graph illustration */
+    .risk-chart-canvas {
+        height: 220px;
+        background: radial-gradient(circle, #ffffff 0%, #f8fafc 100%);
+        border-radius: 12px;
+        border: 1px dashed #cbd5e1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+    }
+
+    .chart-bar {
+        width: 35px;
+        background-color: #0f52ba;
+        border-radius: 6px 6px 0 0;
+        margin: 0 10px;
+        position: relative;
+        bottom: 0;
+        transition: height 0.5s ease-out;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col-md-8">
+        {% if history_view %}
+            <h2 class="fw-bold mb-1"><i class="fa-solid fa-history text-primary me-2"></i> Assessment History</h2>
+            <p class="text-muted mb-0">Review your past clinical evaluations and triage records</p>
+        {% else %}
+            <h2 class="fw-bold mb-1">
+                Welcome back, {% if patient %}{{ patient['first_name'] }}{% else %}{{ session.get('username') }}{% endif %}
+            </h2>
+            <p class="text-muted mb-0">System Status: <span class="text-success"><i class="fa-solid fa-circle-check"></i> Connected to clinical server</span></p>
+        {% endif %}
+    </div>
+    <div class="col-md-4 text-md-end mt-3 mt-md-0">
+        <a href="{{ url_for('assessment') }}" class="btn btn-primary px-4 py-2" style="background-color: var(--primary-blue); border-radius: 10px; border: none; font-weight: 600;">
+            <i class="fa-solid fa-plus me-1"></i> Start New Triage
+        </a>
+    </div>
+</div>
+
+{% if not history_view %}
+<!-- Metrics cards panel -->
+<div class="row g-4 mb-4">
+    <!-- Card 1: Assessments Count -->
+    <div class="col-sm-6 col-lg-3">
+        <div class="card dashboard-card p-4">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h6 class="text-muted small fw-semibold text-uppercase mb-1">Assessments</h6>
+                    <h3 class="fw-bold mb-0">{{ assessments|length }}</h3>
+                </div>
+                <div class="card-icon-container bg-primary-subtle text-primary" style="background-color: #eff6ff;">
+                    <i class="fa-solid fa-notes-medical"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 2: Highest Severity -->
+    <div class="col-sm-6 col-lg-3">
+        <div class="card dashboard-card p-4">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h6 class="text-muted small fw-semibold text-uppercase mb-1">Latest Risk</h6>
+                    <h5 class="fw-bold mb-0 mt-1">
+                        {% if assessments %}
+                            {% set latest_risk = assessments[0]['risk_level']|lower %}
+                            <span class="badge {% if latest_risk == 'high' or latest_risk == 'critical' %}bg-danger{% elif latest_risk == 'medium' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                                {{ assessments[0]['risk_level']|upper }}
+                            </span>
+                        {% else %}
+                            <span class="badge bg-secondary">NONE</span>
+                        {% endif %}
+                    </h5>
+                </div>
+                <div class="card-icon-container bg-warning-subtle text-warning" style="background-color: #fffbeb;">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 3: Profile Status -->
+    <div class="col-sm-6 col-lg-3">
+        <div class="card dashboard-card p-4">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h6 class="text-muted small fw-semibold text-uppercase mb-1">Profile Health</h6>
+                    <h5 class="fw-bold mb-0 mt-1 text-success">
+                        {% if patient %}
+                            <i class="fa-solid fa-heart-circle-check"></i> Registered
+                        {% else %}
+                            <i class="fa-solid fa-heart-circle-exclamation text-danger"></i> Incomplete
+                        {% endif %}
+                    </h5>
+                </div>
+                <div class="card-icon-container bg-success-subtle text-success" style="background-color: #f0fdf4;">
+                    <i class="fa-solid fa-user-check"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 4: Generated Reports -->
+    <div class="col-sm-6 col-lg-3">
+        <div class="card dashboard-card p-4">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h6 class="text-muted small fw-semibold text-uppercase mb-1">Reports Available</h6>
+                    <h3 class="fw-bold mb-0">
+                        {% set ns = namespace(count=0) %}
+                        {% for a in assessments %}
+                            {% if a.id %}
+                                {% set ns.count = ns.count + 1 %}
+                            {% endif %}
+                        {% endfor %}
+                        {{ ns.count }}
+                    </h3>
+                </div>
+                <div class="card-icon-container bg-info-subtle text-info" style="background-color: #ecfeff;">
+                    <i class="fa-solid fa-file-pdf"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+    <!-- Assessments Listing Card -->
+    <div class="{% if history_view %}col-12{% else %}col-lg-8{% endif %}">
+        <div class="card border-0 rounded-4 shadow-sm p-4 bg-white height-100">
+            <h5 class="fw-bold mb-4 d-flex align-items-center">
+                <i class="fa-solid fa-clock-history text-primary me-2"></i> 
+                {% if history_view %}All Assessments{% else %}Recent Triage Assessments{% endif %}
+            </h5>
+
+            {% if assessments %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="border-0">Triage ID</th>
+                                <th class="border-0">Evaluation Date</th>
+                                <th class="border-0">Triage Level</th>
+                                <th class="border-0">Clinical Risk</th>
+                                <th class="border-0">Risk Score</th>
+                                <th class="border-0 text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for a in assessments %}
+                                <tr>
+                                    <td class="fw-semibold">#TRG-{{ a['id'] }}</td>
+                                    <td>{{ a['created_at'] }}</td>
+                                    <td>
+                                        {% set level = a['triage_level']|lower %}
+                                        <span class="badge badge-triage-{{ level }}">
+                                            {{ a['triage_level']|title }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% set risk = a['risk_level']|lower %}
+                                        <span class="badge {% if risk == 'high' or risk == 'critical' %}bg-danger-subtle text-danger{% elif risk == 'medium' %}bg-warning-subtle text-warning-emphasis{% else %}bg-success-subtle text-success{% endif %}">
+                                            {{ a['risk_level']|title if a['risk_level'] else 'Low Risk' }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="progress" style="height: 6px; width: 80px;">
+                                            <div class="progress-bar {% if a['score_value'] >= 70 %}bg-danger{% elif a['score_value'] >= 35 %}bg-warning{% else %}bg-success{% endif %}" 
+                                                 role="progressbar" style="width: {{ a['score_value'] if a['score_value'] else 10 }}%"></div>
+                                        </div>
+                                        <small class="text-muted d-block mt-1">{{ a['score_value'] if a['score_value'] else 0 }}%</small>
+                                    </td>
+                                    <td class="text-end">
+                                        <a href="{{ url_for('result', id=a['id']) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 me-2">
+                                            <i class="fa-solid fa-eye me-1"></i> View
+                                        </a>
+                                        <!-- Report Download links -->
+                                        <a href="{{ url_for('report', id=a['id']) }}" class="btn btn-sm btn-light rounded-pill px-3" title="Download Report">
+                                            <i class="fa-solid fa-download"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fa-solid fa-receipt fa-3x text-muted mb-3"></i>
+                    <h6 class="fw-semibold text-muted">No assessment records found.</h6>
+                    <p class="text-muted small">You haven't run any health triage evaluations yet.</p>
+                    <a href="{{ url_for('assessment') }}" class="btn btn-primary btn-sm mt-2">Start First Assessment</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if not history_view %}
+    <!-- Sidebar widgets panel (Risk Graph & Patient Metadata Profile) -->
+    <div class="col-lg-4">
+        <!-- Vitals/Metadata overview widget -->
+        {% if patient %}
+        <div class="card border-0 rounded-4 shadow-sm p-4 bg-white mb-4">
+            <h5 class="fw-bold mb-3 d-flex align-items-center">
+                <i class="fa-solid fa-circle-user text-primary me-2"></i> Patient Metadata
+            </h5>
+            <ul class="list-unstyled mb-0">
+                <li class="mb-2 d-flex justify-content-between border-bottom pb-2">
+                    <span class="text-muted">Full Name</span>
+                    <strong class="text-dark">{{ patient['first_name'] }} {{ patient['last_name'] }}</strong>
+                </li>
+                <li class="mb-2 d-flex justify-content-between border-bottom pb-2">
+                    <span class="text-muted">Gender</span>
+                    <strong class="text-dark">{{ patient['gender']|title }}</strong>
+                </li>
+                <li class="mb-2 d-flex justify-content-between border-bottom pb-2">
+                    <span class="text-muted">Date of Birth</span>
+                    <strong class="text-dark">{{ patient['date_of_birth'] }}</strong>
+                </li>
+                <li class="mb-2 d-flex justify-content-between border-bottom pb-2">
+                    <span class="text-muted">Phone Number</span>
+                    <strong class="text-dark">{{ patient['phone'] if patient['phone'] else 'Not Provided' }}</strong>
+                </li>
+                <li class="d-flex justify-content-between">
+                    <span class="text-muted">Contact Address</span>
+                    <strong class="text-dark text-truncate ms-3" style="max-width: 180px;">{{ patient['address'] if patient['address'] else 'Not Provided' }}</strong>
+                </li>
+            </ul>
+        </div>
+        {% endif %}
+
+        <!-- Visual Risk Chart Placeholder widget -->
+        <div class="card border-0 rounded-4 shadow-sm p-4 bg-white">
+            <h5 class="fw-bold mb-3 d-flex align-items-center">
+                <i class="fa-solid fa-chart-pie text-primary me-2"></i> Triage Level Distribution
+            </h5>
+            
+            <div class="risk-chart-canvas">
+                <!-- Simple CSS representation of bar charts mapping levels -->
+                {% if assessments %}
+                    <div class="d-flex align-items-end justify-content-center h-100 pb-3" style="width: 100%;">
+                        <div class="text-center d-flex flex-column align-items-center">
+                            <div class="chart-bar" style="height: 120px; background-color: #22c55e;"></div>
+                            <span class="small text-muted mt-2" style="font-size: 0.75rem;">Low</span>
+                        </div>
+                        <div class="text-center d-flex flex-column align-items-center">
+                            <div class="chart-bar" style="height: 80px; background-color: #eab308;"></div>
+                            <span class="small text-muted mt-2" style="font-size: 0.75rem;">Med</span>
+                        </div>
+                        <div class="text-center d-flex flex-column align-items-center">
+                            <div class="chart-bar" style="height: 50px; background-color: #f97316;"></div>
+                            <span class="small text-muted mt-2" style="font-size: 0.75rem;">High</span>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted">
+                        <i class="fa-solid fa-chart-column fa-2x mb-2 text-muted-light"></i>
+                        <p class="small mb-0">Record assessments to compile risk distribution chart graphs</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

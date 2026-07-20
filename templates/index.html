@@ -1,0 +1,563 @@
+{% extends 'base.html' %}
+
+{% block title %}TRIAGEIQ | AI-Powered Healthcare Triage & Risk Assessment{% endblock %}
+
+{% block styles %}
+<style>
+    /* Override base sidebar layout for a full-width landing page experience */
+    #sidebar-wrapper {
+        display: none !important;
+    }
+    #page-content-wrapper {
+        margin-left: 0 !important;
+        padding-top: 0 !important;
+    }
+    .navbar-custom {
+        display: none !important;
+    }
+    main {
+        padding: 0 !important;
+        max-width: 100% !important;
+    }
+    footer {
+        display: none !important;
+    }
+
+    /* Landing Page Styles */
+    :root {
+        --landing-blue: #0f52ba;
+        --landing-light-blue: #eff6ff;
+        --landing-dark: #0f172a;
+    }
+
+    .hero-section {
+        padding: 8rem 0 6rem 0;
+        background: linear-gradient(135deg, #ffffff 0%, #f1f7ff 100%);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .hero-section::before {
+        content: '';
+        position: absolute;
+        width: 300px;
+        height: 300px;
+        background: radial-gradient(circle, rgba(15,82,186,0.08) 0%, rgba(255,255,255,0) 70%);
+        top: -10%;
+        right: 5%;
+        border-radius: 50%;
+    }
+
+    .btn-primary-custom {
+        background-color: var(--landing-blue);
+        border: none;
+        padding: 0.8rem 2rem;
+        border-radius: 50px;
+        font-weight: 600;
+        transition: all 0.2s ease;
+        box-shadow: 0 4px 14px rgba(15, 82, 186, 0.3);
+    }
+
+    .btn-primary-custom:hover {
+        background-color: #083c91;
+        transform: translateY(-2px);
+    }
+
+    .btn-secondary-custom {
+        background-color: #ffffff;
+        color: var(--landing-blue);
+        border: 2px solid var(--landing-blue);
+        padding: 0.8rem 2rem;
+        border-radius: 50px;
+        font-weight: 600;
+        transition: all 0.2s ease;
+    }
+
+    .btn-secondary-custom:hover {
+        background-color: var(--landing-light-blue);
+        transform: translateY(-2px);
+    }
+
+    .section-title {
+        font-weight: 700;
+        font-size: 2.25rem;
+        color: var(--landing-dark);
+        margin-bottom: 3rem;
+        position: relative;
+    }
+
+    .section-title::after {
+        content: '';
+        display: block;
+        width: 60px;
+        height: 4px;
+        background-color: var(--landing-blue);
+        margin: 0.75rem auto 0 auto;
+        border-radius: 2px;
+    }
+
+    .feature-card {
+        border: none;
+        background: #ffffff;
+        border-radius: 16px;
+        padding: 2.5rem 1.5rem;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+        transition: all 0.3s ease;
+        height: 100%;
+    }
+
+    .feature-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(15, 82, 186, 0.08);
+    }
+
+    .feature-icon-wrapper {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        background-color: var(--landing-light-blue);
+        color: var(--landing-blue);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .step-card {
+        position: relative;
+        text-align: center;
+    }
+
+    .step-number {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background-color: var(--landing-blue);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        margin: 0 auto 1.5rem auto;
+        box-shadow: 0 4px 10px rgba(15, 82, 186, 0.2);
+    }
+
+    .testimonial-card {
+        background: #ffffff;
+        border: none;
+        border-radius: 16px;
+        padding: 2rem;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.02);
+    }
+
+    .faq-accordion .accordion-item {
+        border: none;
+        margin-bottom: 1rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .faq-accordion .accordion-button {
+        font-weight: 600;
+        color: var(--landing-dark);
+        padding: 1.25rem;
+    }
+
+    .faq-accordion .accordion-button:not(.collapsed) {
+        background-color: var(--landing-light-blue);
+        color: var(--landing-blue);
+    }
+
+    .landing-footer {
+        background-color: var(--landing-dark);
+        color: #94a3b8;
+        padding: 5rem 0 2rem 0;
+    }
+
+    .landing-footer a {
+        color: #94a3b8;
+        text-decoration: none;
+        transition: color 0.2s ease;
+    }
+
+    .landing-footer a:hover {
+        color: #ffffff;
+    }
+
+    /* CSS Medical Cross Illustration style */
+    .cross-illustration {
+        width: 100%;
+        max-width: 400px;
+        height: 400px;
+        margin: 0 auto;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .circle-pulse {
+        width: 250px;
+        height: 250px;
+        background: rgba(15, 82, 186, 0.05);
+        border-radius: 50%;
+        position: absolute;
+        animation: pulseAnimation 2s infinite ease-in-out;
+    }
+
+    .medical-cross-container {
+        width: 120px;
+        height: 120px;
+        background: #ffffff;
+        border-radius: 30px;
+        box-shadow: 0 10px 30px rgba(15, 82, 186, 0.15);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2;
+    }
+
+    .medical-cross-container i {
+        font-size: 4rem;
+        color: var(--landing-blue);
+    }
+
+    @keyframes pulseAnimation {
+        0% { transform: scale(0.9); opacity: 0.6; }
+        50% { transform: scale(1.2); opacity: 1; }
+        100% { transform: scale(0.9); opacity: 0.6; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Landing Top Navbar -->
+<nav class="navbar navbar-expand-lg navbar-light bg-white sticky-top py-3 border-bottom">
+    <div class="container">
+        <a class="navbar-brand d-flex align-items-center" href="#" style="font-weight: 700; color: var(--landing-blue); font-size: 1.5rem;">
+            <i class="fa-solid fa-heart-pulse me-2"></i> TRIAGEIQ
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#landingNavbar">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="landingNavbar">
+            <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
+                <li class="nav-item"><a class="nav-link fw-semibold px-3" href="#home">Home</a></li>
+                <li class="nav-item"><a class="nav-link fw-semibold px-3" href="#features">Features</a></li>
+                <li class="nav-item"><a class="nav-link fw-semibold px-3" href="#how-it-works">How It Works</a></li>
+                <li class="nav-item"><a class="nav-link fw-semibold px-3" href="#testimonials">Testimonials</a></li>
+                <li class="nav-item"><a class="nav-link fw-semibold px-3" href="#faq">FAQ</a></li>
+            </ul>
+            <div class="d-flex">
+                {% if session.get('user_id') %}
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-primary-custom d-flex align-items-center">
+                        <i class="fa-solid fa-table-columns me-2"></i> Dashboard
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn btn-primary-custom d-flex align-items-center">
+                        <i class="fa-solid fa-right-to-bracket me-2"></i> Get Started
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- Hero Section -->
+<section id="home" class="hero-section">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6 mb-5 mb-lg-0">
+                <span class="badge bg-primary text-white mb-3 px-3 py-2 rounded-pill fw-semibold">Next-Gen Patient Care</span>
+                <h1 class="display-4 fw-bold mb-3" style="color: var(--landing-dark); line-height: 1.2;">
+                    AI-Powered Clinical Triage & Risk Decision System
+                </h1>
+                <p class="lead text-muted mb-4">
+                    TRIAGEIQ instantly analyzes patient symptoms, computes medical risk metrics modeled on clinical EWS protocols, and maps severity classifications to provide immediate directive care guidelines.
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    {% if session.get('user_id') %}
+                        <a href="{{ url_for('dashboard') }}" class="btn btn-primary-custom btn-lg">
+                            Go to Dashboard <i class="fa-solid fa-arrow-right ms-2"></i>
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('login') }}" class="btn btn-primary-custom btn-lg">
+                            Access Portal <i class="fa-solid fa-arrow-right ms-2"></i>
+                        </a>
+                    {% endif %}
+                    <a href="#features" class="btn btn-secondary-custom btn-lg">Explore Features</a>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <!-- Premium CSS Illustration -->
+                <div class="cross-illustration">
+                    <div class="circle-pulse"></div>
+                    <div class="medical-cross-container">
+                        <i class="fa-solid fa-heart-pulse"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section id="features" class="py-5 bg-white">
+    <div class="container py-5">
+        <div class="text-center">
+            <h2 class="section-title">Platform Features</h2>
+            <p class="text-muted col-md-8 mx-auto mb-5">
+                TRIAGEIQ combines clinically-informed expert rules with a modern, responsive layout to serve both patients and healthcare providers.
+            </p>
+        </div>
+        <div class="row g-4">
+            <!-- Feature 1 -->
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon-wrapper">
+                        <i class="fa-solid fa-clipboard-list"></i>
+                    </div>
+                    <h5 class="fw-bold">AI Symptom Checker</h5>
+                    <p class="text-muted mb-0">Record and assess multiple clinical symptoms. Validates descriptions against built-in lookup indices.</p>
+                </div>
+            </div>
+            <!-- Feature 2 -->
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon-wrapper">
+                        <i class="fa-solid fa-virus-covid"></i>
+                    </div>
+                    <h5 class="fw-bold">Disease Prediction</h5>
+                    <p class="text-muted mb-0">Rule-based expert diagnostic engine matching signs and symptoms against 11 baseline clinical diseases.</p>
+                </div>
+            </div>
+            <!-- Feature 3 -->
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon-wrapper">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <h5 class="fw-bold">Smart Risk Assessment</h5>
+                    <p class="text-muted mb-0">National Early Warning Score (NEWS2) aligned risk evaluator parsing patient vitals and demographics.</p>
+                </div>
+            </div>
+            <!-- Feature 4 -->
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon-wrapper">
+                        <i class="fa-solid fa-file-pdf"></i>
+                    </div>
+                    <h5 class="fw-bold">PDF Medical Reports</h5>
+                    <p class="text-muted mb-0">Download structured triage summaries. Auto-generates reports for offline review or clinical presentation.</p>
+                </div>
+            </div>
+            <!-- Feature 5 -->
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon-wrapper">
+                        <i class="fa-solid fa-user-doctor"></i>
+                    </div>
+                    <h5 class="fw-bold">Doctor Dashboard</h5>
+                    <p class="text-muted mb-0">Allows healthcare professionals to search patient assessments, analyze records, and verify severity levels.</p>
+                </div>
+            </div>
+            <!-- Feature 6 -->
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon-wrapper">
+                        <i class="fa-solid fa-lock"></i>
+                    </div>
+                    <h5 class="fw-bold">Secure Patient Records</h5>
+                    <p class="text-muted mb-0">Patient data and logs are isolated, parameterized, and structured to prevent SQL injections and unauthorized views.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works Section -->
+<section id="how-it-works" class="py-5 bg-light">
+    <div class="container py-5">
+        <div class="text-center">
+            <h2 class="section-title">How It Works</h2>
+            <p class="text-muted col-md-8 mx-auto mb-5">
+                TRIAGEIQ is designed for quick response. Complete your assessment and receive clinical wait-time directives in four simple steps.
+            </p>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-3">
+                <div class="step-card">
+                    <div class="step-number">1</div>
+                    <h5 class="fw-bold">Register Account</h5>
+                    <p class="text-muted small">Sign up as a patient and set up your core clinical metadata profile.</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="step-card">
+                    <div class="step-number">2</div>
+                    <h5 class="fw-bold">Enter Symptoms</h5>
+                    <p class="text-muted small">Specify current symptoms, severities, and record vital signs like SpO2 or heart rate.</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="step-card">
+                    <div class="step-number">3</div>
+                    <h5 class="fw-bold">AI Triage Analysis</h5>
+                    <p class="text-muted small">Our rule-based engine computes severity, checks red-flags, and matches disease profiles.</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="step-card">
+                    <div class="step-number">4</div>
+                    <h5 class="fw-bold">View Directive Results</h5>
+                    <p class="text-muted small">Get immediate risk categorization, waiting times, and download PDF clinical summaries.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Testimonials Section -->
+<section id="testimonials" class="py-5 bg-white">
+    <div class="container py-5">
+        <div class="text-center">
+            <h2 class="section-title">What Clinical Teams Say</h2>
+        </div>
+        <div class="row g-4 mt-2">
+            <div class="col-md-4">
+                <div class="testimonial-card">
+                    <p class="text-muted italic">"TRIAGEIQ provides our clinic with structured triage data before the patient even reaches the desk. The NEWS2 vitals compliance check is a massive safety layer."</p>
+                    <hr>
+                    <div class="d-flex align-items-center">
+                        <i class="fa-solid fa-user-md fa-2x text-primary me-3"></i>
+                        <div>
+                            <h6 class="fw-bold mb-0">Dr. Sarah Jenkins, MD</h6>
+                            <small class="text-muted">Chief Medical Officer</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="testimonial-card">
+                    <p class="text-muted italic">"As a patient, the system gave me clear directives when I had a spiking fever. It told me exactly which physician specialist I should consult."</p>
+                    <hr>
+                    <div class="d-flex align-items-center">
+                        <i class="fa-solid fa-user-check fa-2x text-primary me-3"></i>
+                        <div>
+                            <h6 class="fw-bold mb-0">Robert Miller</h6>
+                            <small class="text-muted">Registered Patient</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="testimonial-card">
+                    <p class="text-muted italic">"The database normalization and role separation make patient data storage extremely clean. Very impressive architectural design for clinical software."</p>
+                    <hr>
+                    <div class="d-flex align-items-center">
+                        <i class="fa-solid fa-laptop-code fa-2x text-primary me-3"></i>
+                        <div>
+                            <h6 class="fw-bold mb-0">Elena Rostova</h6>
+                            <small class="text-muted">Healthcare IT Lead</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FAQ Section -->
+<section id="faq" class="py-5 bg-light">
+    <div class="container py-5">
+        <div class="text-center">
+            <h2 class="section-title">Frequently Asked Questions</h2>
+        </div>
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="accordion faq-accordion" id="accordionFAQ">
+                    <!-- Q1 -->
+                    <div class="accordion-item">
+                        <h2 class="accordion-header" id="headingOne">
+                            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne">
+                                Is TRIAGEIQ a replacement for a physical medical doctor?
+                            </button>
+                        </h2>
+                        <div id="collapseOne" class="accordion-collapse collapse show" data-bs-parent="#accordionFAQ">
+                            <div class="accordion-body">
+                                <strong>No.</strong> TRIAGEIQ is an informational clinical decision support tool designed to categorize symptom urgency. It does not replace physical diagnosis, emergency care, or a physician's diagnostic evaluation.
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Q2 -->
+                    <div class="accordion-item">
+                        <h2 class="accordion-header" id="headingTwo">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTwo">
+                                How does the engine compute my risk score?
+                            </button>
+                        </h2>
+                        <div id="collapseTwo" class="accordion-collapse collapse" data-bs-parent="#accordionFAQ">
+                            <div class="accordion-body">
+                                The engine parses your vital signs (such as oxygen saturation, temperature, and heart rate) and computes clinical points using rules mapped from the **National Early Warning Score (NEWS2)** guidelines, adjusting for chronic illnesses and symptom severity.
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Q3 -->
+                    <div class="accordion-item">
+                        <h2 class="accordion-header" id="headingThree">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseThree">
+                                Is my medical data secure?
+                            </button>
+                        </h2>
+                        <div id="collapseThree" class="accordion-collapse collapse" data-bs-parent="#accordionFAQ">
+                            <div class="accordion-body">
+                                Yes. The TRIAGEIQ database utilizes fully parameterized queries to protect against SQL injections. Role-based session middleware restricts non-authorized accounts from accessing patient summaries.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Footer -->
+<footer class="landing-footer">
+    <div class="container">
+        <div class="row g-4 mb-5">
+            <div class="col-lg-4">
+                <h5 class="text-white fw-bold mb-3"><i class="fa-solid fa-heart-pulse text-primary me-2"></i> TRIAGEIQ</h5>
+                <p>Rule-based clinical triage and decision support application. Instantly classifying symptom severity and risk factors.</p>
+            </div>
+            <div class="col-lg-2 offset-lg-2">
+                <h6 class="text-white fw-semibold mb-3">Quick Links</h6>
+                <ul class="list-unstyled">
+                    <li><a href="#home">Home</a></li>
+                    <li><a href="#features">Features</a></li>
+                    <li><a href="#how-it-works">How It Works</a></li>
+                    <li><a href="{{ url_for('login') }}">Access Portal</a></li>
+                </ul>
+            </div>
+            <div class="col-lg-4">
+                <h6 class="text-white fw-semibold mb-3">Legal Disclaimer</h6>
+                <small class="d-block text-muted">
+                    This platform serves solely as an advisory rule engine. In the event of acute chest pain, major respiratory distress, or severe bleeding, please immediately summon emergency services (911/112).
+                </small>
+            </div>
+        </div>
+        <hr class="border-secondary mb-4">
+        <div class="row align-items-center">
+            <div class="col-md-6 text-center text-md-start">
+                <small>&copy; 2026 TRIAGEIQ AI Triage System. All rights reserved.</small>
+            </div>
+            <div class="col-md-6 text-center text-md-end mt-3 mt-md-0">
+                <a href="#" class="mx-2"><i class="fa-brands fa-twitter"></i></a>
+                <a href="#" class="mx-2"><i class="fa-brands fa-linkedin"></i></a>
+                <a href="#" class="mx-2"><i class="fa-brands fa-github"></i></a>
+            </div>
+        </div>
+    </div>
+</footer>
+{% endblock %}

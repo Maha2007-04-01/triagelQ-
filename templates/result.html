@@ -1,0 +1,297 @@
+{% extends 'base.html' %}
+
+{% block title %}TRIAGEIQ | Assessment Results{% endblock %}
+
+{% block styles %}
+<style>
+    /* Card layout adjustments */
+    .result-card {
+        border: none;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+        background: #ffffff;
+        padding: 2rem;
+        margin-bottom: 2rem;
+    }
+
+    .badge-large {
+        font-size: 1.25rem;
+        padding: 0.75rem 1.75rem;
+        border-radius: 50px;
+        font-weight: 700;
+    }
+
+    /* Severity highlight panels */
+    .directive-panel {
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .panel-critical {
+        border-left: 6px solid #dc3545;
+        background-color: #fdf2f2;
+        color: #991b1b;
+    }
+
+    .panel-high {
+        border-left: 6px solid #fd7e14;
+        background-color: #fffaf5;
+        color: #c2410c;
+    }
+
+    .panel-medium {
+        border-left: 6px solid #eab308;
+        background-color: #fefdf0;
+        color: #854d0e;
+    }
+
+    .panel-low {
+        border-left: 6px solid #198754;
+        background-color: #f4fdf8;
+        color: #166534;
+    }
+
+    /* Print overrides */
+    @media print {
+        #sidebar-wrapper, .navbar-custom, .btn-print-hide {
+            display: none !important;
+        }
+        #page-content-wrapper {
+            margin-left: 0 !important;
+            padding: 0 !important;
+        }
+        .result-card {
+            box-shadow: none !important;
+            border: 1px solid #cbd5e1 !important;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Triage mapping variables -->
+{% set triage = assessment['triage_level']|lower %}
+{% set raw_risk = assessment['risk_level']|lower if assessment['risk_level'] else '' %}
+
+{% set risk = 'low' %}
+{% if raw_risk in ['critical', 'high', 'medium', 'low'] %}
+    {% set risk = raw_risk %}
+{% else %}
+    {% if triage in ['resuscitation', 'emergent'] %}
+        {% set risk = 'critical' %}
+    {% elif triage == 'urgent' %}
+        {% set risk = 'high' %}
+    {% elif triage == 'semi-urgent' %}
+        {% set risk = 'medium' %}
+    {% endif %}
+{% endif %}
+
+<!-- Rule Engine Mapping inside Jinja to align with ai_engine rules -->
+{% set predicted_disease = 'Undetermined Illness / General Malaise' %}
+{% set specialist = 'General Physician' %}
+{% set explanation = 'The symptoms provided do not match specific disease profiles in the expert rules database.' %}
+{% set precautions = ['Rest, stay hydrated, and monitor your vital signs.', 'Consult a general physician if symptoms persist.'] %}
+
+{% set active_symptoms = [] %}
+{% for s in assessment['symptoms'] %}
+    {% set _ = active_symptoms.append(s['symptom_name']|lower) %}
+{% endfor %}
+
+{% if 'chest pain' in active_symptoms %}
+    {% set predicted_disease = 'Cardiovascular Distress / Angina' %}
+    {% set specialist = 'Cardiologist' %}
+    {% set explanation = 'Chest pain radiating to the left arm coupled with breathlessness is a classic warning sign of cardiac distress requiring urgent care.' %}
+    {% set precautions = ['Cease all physical activity immediately', 'Sit in a comfortable, upright position', 'Call emergency medical services immediately if pain is severe'] %}
+{% elif 'difficulty breathing' in active_symptoms %}
+    {% set predicted_disease = 'Asthma / Acute Bronchitis' %}
+    {% set specialist = 'Pulmonologist' %}
+    {% set explanation = 'Airway narrowing presenting as wheezing and shortness of breath indicates bronchospasm or lower airway irritation.' %}
+    {% set precautions = ['Use your prescribed rescue inhaler immediately', 'Avoid exposure to known allergens, cold air, or smoke', 'Sit upright and try to maintain slow, deep breathing'] %}
+{% elif 'fever' in active_symptoms and 'cough' in active_symptoms %}
+    {% set predicted_disease = 'COVID-19 / Influenza' %}
+    {% set specialist = 'General Physician / Pulmonologist' %}
+    {% set explanation = 'Fever, dry cough, and acute fatigue are key indicators of viral respiratory infections like COVID-19 or Influenza.' %}
+    {% set precautions = ['Isolate yourself from others immediately', 'Monitor blood oxygen level (SpO2)', 'Stay hydrated and rest'] %}
+{% elif 'vomiting' in active_symptoms or 'stomach pain' in active_symptoms %}
+    {% set predicted_disease = 'Gastroenteritis / Food Poisoning' %}
+    {% set specialist = 'Gastroenterologist' %}
+    {% set explanation = 'Gastrointestinal symptoms like vomiting and diarrhea accompanied by abdominal pain indicate acute bowel or stomach inflammation.' %}
+    {% set precautions = ['Drink Oral Rehydration Salts (ORS) frequently', 'Consume a bland diet (BRAT)', 'Avoid dairy, caffeine, and greasy foods'] %}
+{% elif 'headache' in active_symptoms and 'nausea' in active_symptoms %}
+    {% set predicted_disease = 'Migraine / Tension Headache' %}
+    {% set specialist = 'Neurologist' %}
+    {% set explanation = 'Throbbing unilateral headaches coupled with sensitivity to light (photophobia) and sound are signature migraine symptoms.' %}
+    {% set precautions = ['Rest in a dark, quiet, well-ventilated room', 'Apply a cold compress to your forehead', 'Avoid screens and bright lights'] %}
+{% elif 'runny nose' in active_symptoms or 'sore throat' in active_symptoms %}
+    {% set predicted_disease = 'Common Cold' %}
+    {% set specialist = 'General Physician' %}
+    {% set explanation = 'Mild localized upper airway symptoms like sneezing, runny nose, and sore throat point towards a common cold rhinovirus infection.' %}
+    {% set precautions = ['Drink plenty of warm fluids', 'Get sufficient rest', 'Use saline nasal drops/sprays'] %}
+{% endif %}
+
+<div class="row justify-content-center">
+    <div class="col-xl-10">
+        
+        <!-- Header status actions -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 btn-print-hide">
+            <div>
+                <h3 class="fw-bold mb-1"><i class="fa-solid fa-receipt text-primary me-2"></i> Triage Assessment Results</h3>
+                <p class="text-muted mb-0">Triage session reference ID: #TRG-{{ assessment['id'] }}</p>
+            </div>
+            <div class="d-flex gap-2 mt-3 mt-md-0">
+                <a href="{{ url_for('dashboard') }}" class="btn btn-light rounded-pill px-4">
+                    <i class="fa-solid fa-house me-1"></i> Dashboard
+                </a>
+                <button onclick="window.print()" class="btn btn-outline-secondary rounded-pill px-4">
+                    <i class="fa-solid fa-print me-1"></i> Print Report
+                </button>
+                {% if assessment['reports'] %}
+                    <a href="{{ url_for('report', id=assessment['reports'][0]['id']) }}" class="btn btn-primary rounded-pill px-4" style="background-color: var(--primary-blue); border: none;">
+                        <i class="fa-solid fa-file-pdf me-1"></i> Download PDF
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Clinical Urgency status panel -->
+        <div class="directive-panel panel-{{ risk }} d-flex align-items-center">
+            <div class="me-4 d-none d-md-block">
+                <i class="fa-solid {% if risk == 'critical' or risk == 'high' %}fa-circle-exclamation{% elif risk == 'medium' %}fa-triangle-exclamation{% else %}fa-circle-check{% endif %} fa-3x"></i>
+            </div>
+            <div>
+                <h4 class="fw-bold mb-2">Urgency Level: 
+                    <span class="badge {% if risk == 'critical' %}bg-danger{% elif risk == 'high' %}bg-warning-subtle text-warning-emphasis{% elif risk == 'medium' %}bg-warning text-dark{% else %}bg-success{% endif %} text-uppercase px-3 ms-2">
+                        {{ risk|upper }}
+                    </span>
+                </h4>
+                <p class="mb-0 fw-semibold">
+                    {% if risk == 'critical' %}
+                        IMMEDIATE ACTION REQUIRED: Call emergency services (911/112) or seek critical care instantly. Do not delay.
+                    {% elif risk == 'high' %}
+                        URGENT ATTENTION ADVISED: Proceed to the nearest urgent care or emergency room immediately. Have someone drive you.
+                    {% elif risk == 'medium' %}
+                        ATTENTION RECOMMENDED: Arrange a consultation with a primary care practitioner today, or check in at a walk-in health clinic.
+                    {% else %}
+                        SELF-CARE RECOMMENDED: Stay rested and hydrated. Treat minor symptoms at home. Seek general practitioner guidance if symptoms worsen.
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Left Column: Diagnostic prediction and symptoms -->
+            <div class="col-lg-7">
+                <!-- AI Diagnostics prediction -->
+                <div class="card result-card">
+                    <h5 class="fw-bold border-bottom pb-3 mb-4"><i class="fa-solid fa-microchip text-primary me-2"></i> AI Diagnostic Prediction</h5>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3 mb-md-0 border-end">
+                            <small class="text-muted d-block mb-1">Likely Condition</small>
+                            <h4 class="fw-bold text-primary">{{ predicted_disease }}</h4>
+                        </div>
+                        <div class="col-md-6 ps-md-4">
+                            <small class="text-muted d-block mb-1">Confidence Rating</small>
+                            <div class="d-flex align-items-center">
+                                <h3 class="fw-bold mb-0 me-3">{{ assessment['score_value'] if assessment['score_value'] else 0 }}%</h3>
+                                <div class="progress flex-grow-1" style="height: 8px;">
+                                    <div class="progress-bar {% if assessment['score_value'] >= 70 %}bg-danger{% elif assessment['score_value'] >= 35 %}bg-warning{% else %}bg-success{% endif %}" 
+                                         role="progressbar" style="width: {{ assessment['score_value'] if assessment['score_value'] else 10 }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h6 class="fw-semibold text-muted mb-2">Physiological Explanation:</h6>
+                        <p class="text-dark bg-light p-3 rounded-3 mb-0">{{ explanation }}</p>
+                    </div>
+
+                    <div>
+                        <h6 class="fw-semibold text-muted mb-2">Recommended Specialist:</h6>
+                        <div class="p-3 bg-light rounded-3 d-flex align-items-center">
+                            <i class="fa-solid fa-user-doctor text-primary me-3 fa-lg"></i>
+                            <strong class="text-dark">{{ specialist }}</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Checked symptoms -->
+                <div class="card result-card">
+                    <h5 class="fw-bold border-bottom pb-3 mb-4"><i class="fa-solid fa-clipboard-check text-primary me-2"></i> Logged Symptoms</h5>
+                    {% if assessment['symptoms'] %}
+                        <div class="row g-3">
+                            {% for s in assessment['symptoms'] %}
+                                <div class="col-sm-6">
+                                    <div class="p-3 bg-light rounded-3 border d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <strong class="text-dark d-block">{{ s['symptom_name']|title }}</strong>
+                                            <small class="text-muted">Duration: {{ s['duration_hours'] }} hours</small>
+                                        </div>
+                                        <span class="badge {% if s['severity'] == 'severe' %}bg-danger{% elif s['severity'] == 'moderate' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                                            {{ s['severity']|upper }}
+                                        </span>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted mb-0">No specific symptoms recorded.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Right Column: Patient Data & Vitals -->
+            <div class="col-lg-5">
+                <!-- Patient card -->
+                <div class="card result-card">
+                    <h5 class="fw-bold border-bottom pb-3 mb-4"><i class="fa-solid fa-circle-user text-primary me-2"></i> Patient Demographics</h5>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-3 d-flex justify-content-between border-bottom pb-2">
+                            <span class="text-muted">Patient Name</span>
+                            <strong class="text-dark">{{ assessment['first_name'] }} {{ assessment['last_name'] }}</strong>
+                        </li>
+                        <li class="mb-3 d-flex justify-content-between border-bottom pb-2">
+                            <span class="text-muted">Gender</span>
+                            <strong class="text-dark">{{ assessment['gender']|title }}</strong>
+                        </li>
+                        <li class="mb-3 d-flex justify-content-between border-bottom pb-2">
+                            <span class="text-muted">Date of Birth</span>
+                            <strong class="text-dark">{{ assessment['date_of_birth'] }}</strong>
+                        </li>
+                        <li class="d-flex justify-content-between">
+                            <span class="text-muted">Assessment Time</span>
+                            <strong class="text-dark small">{{ assessment['created_at'] }}</strong>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Self-care precautions -->
+                <div class="card result-card">
+                    <h5 class="fw-bold border-bottom pb-3 mb-4"><i class="fa-solid fa-kit-medical text-primary me-2"></i> Supportive Care Guidelines</h5>
+                    <ul class="list-group list-group-flush">
+                        {% for p in precautions %}
+                            <li class="list-group-item bg-transparent px-0 py-3 border-0 d-flex">
+                                <i class="fa-solid fa-circle-check text-success me-3 mt-1"></i>
+                                <span>{{ p }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Back navigation link widget -->
+        <div class="text-center mt-4 mb-5 btn-print-hide">
+            <a href="{{ url_for('assessment') }}" class="btn btn-outline-primary rounded-pill px-4 me-2">
+                <i class="fa-solid fa-redo me-1"></i> New Triage Assessment
+            </a>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-primary rounded-pill px-4" style="background-color: var(--primary-blue); border: none;">
+                <i class="fa-solid fa-house me-1"></i> Return to Dashboard
+            </a>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

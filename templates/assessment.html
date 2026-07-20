@@ -1,0 +1,327 @@
+{% extends 'base.html' %}
+
+{% block title %}TRIAGEIQ | AI Symptom Triage Assessment{% endblock %}
+
+{% block styles %}
+<style>
+    .form-section-card {
+        border: none;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+        background: #ffffff;
+        padding: 2rem;
+        margin-bottom: 2rem;
+    }
+
+    .form-section-title {
+        font-weight: 700;
+        font-size: 1.15rem;
+        color: var(--primary-blue);
+        border-bottom: 2px solid #eff6ff;
+        padding-bottom: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .symptom-row {
+        background-color: #f8fafc;
+        border-radius: 12px;
+        padding: 1rem;
+        transition: all 0.2s ease;
+        border: 1px solid #e2e8f0;
+    }
+
+    .symptom-row.active {
+        background-color: #eff6ff;
+        border-color: #bfdbfe;
+    }
+
+    /* Full-screen Overlay Spinner */
+    #loadingOverlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(255, 255, 255, 0.85);
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Loading Screen Spinner overlay -->
+<div id="loadingOverlay" style="display: none;">
+    <div class="spinner-border text-primary" role="status" style="width: 3.5rem; height: 3.5rem; border-width: 0.35em;">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+    <h4 class="fw-bold text-dark mt-4 mb-2">Analyzing Symptoms</h4>
+    <p class="text-muted text-center px-3">TRIAGEIQ is evaluating vital signs and matching diagnostic rule matrices...</p>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-xl-10">
+        
+        <!-- Intake Header Banner -->
+        <div class="d-flex align-items-center mb-4">
+            <div class="bg-primary text-white p-3 rounded-3 me-3" style="background-color: var(--primary-blue) !important;">
+                <i class="fa-solid {% if mode == 'profile' %}fa-id-card{% else %}fa-heart-circle-pulse{% endif %} fa-2x"></i>
+            </div>
+            <div>
+                <h2 class="fw-bold mb-1">
+                    {% if mode == 'profile' %}Patient Registration{% else %}Symptom Triage Assessment{% endif %}
+                </h2>
+                <p class="text-muted mb-0">
+                    {% if mode == 'profile' %}Complete your baseline profile to connect to hospital records{% else %}Input current vital measurements and active symptoms{% endif %}
+                </p>
+            </div>
+        </div>
+
+        {% if mode == 'profile' %}
+        <!-- INTAKE PROFILE CREATION FORM -->
+        <form action="{{ url_for('new_assessment') }}" method="POST" class="needs-validation" novalidate id="triageForm">
+            <div class="form-section-card">
+                <h5 class="form-section-title"><i class="fa-solid fa-user-injured me-2"></i> Demographic Parameters</h5>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="firstName" class="form-label fw-semibold small text-muted">First Name</label>
+                        <input type="text" class="form-control" id="firstName" name="first_name" placeholder="John" required>
+                        <div class="invalid-feedback">First name is required.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="lastName" class="form-label fw-semibold small text-muted">Last Name</label>
+                        <input type="text" class="form-control" id="lastName" name="last_name" placeholder="Doe" required>
+                        <div class="invalid-feedback">Last name is required.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="dateOfBirth" class="form-label fw-semibold small text-muted">Date of Birth</label>
+                        <input type="date" class="form-control" id="dateOfBirth" name="date_of_birth" required>
+                        <div class="invalid-feedback">Please provide your date of birth.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="genderSelect" class="form-label fw-semibold small text-muted">Biological Gender</label>
+                        <select class="form-select" id="genderSelect" name="gender" required>
+                            <option value="" disabled selected>Select biological gender</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="other">Other</option>
+                        </select>
+                        <div class="invalid-feedback">Gender is required.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section-card">
+                <h5 class="form-section-title"><i class="fa-solid fa-address-book me-2"></i> Contact Details</h5>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="phoneNum" class="form-label fw-semibold small text-muted">Phone Number</label>
+                        <input type="tel" class="form-control" id="phoneNum" name="phone" placeholder="+1 (555) 019-2834">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="homeAddress" class="form-label fw-semibold small text-muted">Contact Address</label>
+                        <input type="text" class="form-control" id="homeAddress" name="address" placeholder="123 Health St, Medical City">
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-3 justify-content-end mb-5">
+                <button type="reset" class="btn btn-light px-4 py-2 fw-semibold">Reset</button>
+                <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold" style="background-color: var(--primary-blue); border: none;">Save & Continue</button>
+            </div>
+        </form>
+
+        {% else %}
+        <!-- CLINICAL SYMPTOMS & VITALS QUESTIONNAIRE -->
+        <form action="{{ url_for('assessment') }}" method="POST" class="needs-validation" novalidate id="triageForm">
+            
+            <!-- Vitals metrics -->
+            <div class="form-section-card">
+                <h5 class="form-section-title"><i class="fa-solid fa-temperature-half me-2"></i> Vital Signs Indicators</h5>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label for="vitalTemp" class="form-label fw-semibold small text-muted">Temperature (°F)</label>
+                        <input type="number" step="0.1" min="90" max="110" class="form-control" id="vitalTemp" name="temperature" placeholder="98.6" required>
+                        <div class="invalid-feedback">Valid temperature is required (Fahrenheit).</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="vitalHR" class="form-label fw-semibold small text-muted">Heart Rate (BPM)</label>
+                        <input type="number" min="20" max="250" class="form-control" id="vitalHR" name="heart_rate" placeholder="72" required>
+                        <div class="invalid-feedback">Valid heart rate (Pulse) is required.</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="vitalRR" class="form-label fw-semibold small text-muted">Respiratory Rate (breaths/min)</label>
+                        <input type="number" min="5" max="60" class="form-control" id="vitalRR" name="respiratory_rate" placeholder="16">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="vitalBP" class="form-label fw-semibold small text-muted">Blood Pressure (mmHg)</label>
+                        <input type="text" class="form-control" id="vitalBP" name="blood_pressure" placeholder="120/80" pattern="^\d{2,3}\/\d{2,3}$" required>
+                        <div class="invalid-feedback">Format must be Systolic/Diastolic (e.g. 120/80).</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="vitalSpO2" class="form-label fw-semibold small text-muted">Oxygen Saturation (SpO2 %)</label>
+                        <input type="number" min="50" max="100" class="form-control" id="vitalSpO2" name="oxygen_saturation" placeholder="98" required>
+                        <div class="invalid-feedback">Valid oxygen saturation is required.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Medical Comorbidities & History -->
+            <div class="form-section-card">
+                <h5 class="form-section-title"><i class="fa-solid fa-notes-medical me-2"></i> Clinical History & Comorbidities</h5>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="form-check form-switch p-3 bg-light rounded-3">
+                            <input class="form-check-input ms-0 me-2" type="checkbox" role="switch" id="histDiabetes" name="diabetes" value="Diabetes">
+                            <label class="form-check-label fw-semibold text-muted" for="histDiabetes">Diabetes Mellitus</label>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-check form-switch p-3 bg-light rounded-3">
+                            <input class="form-check-input ms-0 me-2" type="checkbox" role="switch" id="histHTN" name="hypertension" value="Hypertension">
+                            <label class="form-check-label fw-semibold text-muted" for="histHTN">Hypertension</label>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-check form-switch p-3 bg-light rounded-3">
+                            <input class="form-check-input ms-0 me-2" type="checkbox" role="switch" id="histAsthma" name="asthma" value="Asthma">
+                            <label class="form-check-label fw-semibold text-muted" for="histAsthma">Asthma / COPD</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check form-switch p-3 bg-light rounded-3">
+                            <input class="form-check-input ms-0 me-2" type="checkbox" role="switch" id="histPregnancy" name="pregnancy_status" value="True">
+                            <label class="form-check-label fw-semibold text-muted" for="histPregnancy">Currently Pregnant</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <input type="text" class="form-control py-3" id="histAllergies" name="allergies" placeholder="Known drug/food allergies (comma-separated)">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Symptoms and Checklist -->
+            <div class="form-section-card">
+                <h5 class="form-section-title"><i class="fa-solid fa-clipboard-check me-2"></i> Active Symptoms Survey</h5>
+                <p class="text-muted small mb-4"><i class="fa-solid fa-info-circle"></i> Check the box for symptoms currently present, then select their intensity and duration.</p>
+                
+                <div class="row g-3">
+                    {% set syms = [
+                        ('fever', 'Fever / High Temperature'),
+                        ('cough', 'Cough (Dry or Productive)'),
+                        ('headache', 'Headache / Migraine Pain'),
+                        ('chest pain', 'Chest Pain / Angina pressure'),
+                        ('fatigue', 'Acute Fatigue / Lethargy'),
+                        ('vomiting', 'Vomiting / Emesis'),
+                        ('sore throat', 'Sore Throat / Laryngeal pain'),
+                        ('dizziness', 'Dizziness / Vertigo'),
+                        ('difficulty breathing', 'Difficulty Breathing / Dyspnea')
+                    ] %}
+                    
+                    {% for key, label in syms %}
+                    <div class="col-12">
+                        <div class="symptom-row d-flex flex-wrap align-items-center justify-content-between g-2" id="row_{{ key }}">
+                            <!-- Symptom check -->
+                            <div class="form-check d-flex align-items-center" style="min-width: 250px;">
+                                <input class="form-check-input me-3" type="checkbox" name="symptoms" value="{{ key }}" id="chk_{{ key }}" onchange="handleSymptomToggle('{{ key }}')">
+                                <label class="form-check-label fw-semibold text-dark" for="chk_{{ key }}">{{ label }}</label>
+                            </div>
+                            
+                            <!-- Symptom modifiers (disabled by default to prevent non-aligned empty submissions) -->
+                            <div class="d-flex align-items-center gap-3 flex-wrap">
+                                <div class="d-flex align-items-center">
+                                    <label class="small text-muted me-2" for="sev_{{ key }}">Severity:</label>
+                                    <select class="form-select form-select-sm" name="severities" id="sev_{{ key }}" style="width: 120px;" disabled>
+                                        <option value="mild" selected>Mild</option>
+                                        <option value="moderate">Moderate</option>
+                                        <option value="severe">Severe</option>
+                                    </select>
+                                </div>
+                                <div class="d-flex align-items-center">
+                                    <label class="small text-muted me-2" for="dur_{{ key }}">Duration:</label>
+                                    <input type="number" min="1" max="1000" class="form-control form-control-sm" name="durations" id="dur_{{ key }}" value="24" style="width: 85px;" disabled>
+                                    <span class="small text-muted ms-2">hours</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Notes context -->
+            <div class="form-section-card">
+                <h5 class="form-section-title"><i class="fa-solid fa-message-medical me-2"></i> Clinical Notes</h5>
+                <div class="mb-3">
+                    <label for="additionalNotes" class="form-label fw-semibold small text-muted">Describe any additional signs, notes, or onset details</label>
+                    <textarea class="form-control" id="additionalNotes" name="notes" rows="4" placeholder="Enter notes here..."></textarea>
+                </div>
+            </div>
+
+            <!-- Submit CTR actions -->
+            <div class="d-flex gap-3 justify-content-end mb-5">
+                <button type="reset" class="btn btn-light px-4 py-2 fw-semibold" onclick="resetAllSymptomRows()">Reset Form</button>
+                <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold" style="background-color: var(--primary-blue); border: none;">Submit Triage</button>
+            </div>
+        </form>
+        {% endif %}
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Enables/disables row severity and duration inputs depending on checkbox status
+    // Ensures submitted list lengths align perfectly in Flask POST
+    function handleSymptomToggle(key) {
+        const checkbox = document.getElementById(`chk_${key}`);
+        const row = document.getElementById(`row_${key}`);
+        const severitySelect = document.getElementById(`sev_${key}`);
+        const durationInput = document.getElementById(`dur_${key}`);
+
+        if (checkbox.checked) {
+            row.classList.add('active');
+            severitySelect.disabled = false;
+            durationInput.disabled = false;
+        } else {
+            row.classList.remove('active');
+            severitySelect.disabled = true;
+            durationInput.disabled = true;
+        }
+    }
+
+    // Reset symptom row colors when form clears
+    function resetAllSymptomRows() {
+        document.querySelectorAll('.symptom-row').forEach(row => {
+            row.classList.remove('active');
+            row.querySelectorAll('select, input[type="number"]').forEach(input => {
+                input.disabled = true;
+            });
+        });
+    }
+
+    // Handle Bootstrap client-side validations and trigger loader overlays
+    (function () {
+        'use strict'
+        const forms = document.querySelectorAll('.needs-validation')
+        
+        Array.prototype.slice.call(forms)
+            .forEach(function (form) {
+                form.addEventListener('submit', function (event) {
+                    if (!form.checkValidity()) {
+                        event.preventDefault()
+                        event.stopPropagation()
+                    } else {
+                        // Form is valid, show clinical processing loader
+                        document.getElementById('loadingOverlay').style.display = 'flex';
+                    }
+                    form.classList.add('was-validated')
+                }, false)
+            })
+    })()
+</script>
+{% endblock %}
